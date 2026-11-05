@@ -2,7 +2,7 @@
   "name": "storyboard-system",
   "private": true,
   "engines": {
-    "node": ">=20 <23"
+    "node": ">=22.12.0 <23"
   },
   "scripts": {
     "check:spec": "node scripts/check-spec-guard.mjs",
@@ -13,10 +13,13 @@
     "lint:root:fix": "eslint scripts/**/*.mjs --fix --max-warnings=0",
     "typecheck": "npm --prefix storyboard-app run typecheck && npm --prefix backend-node run typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:spec:all": "openspec validate --all --strict --no-interactive",
+    "test:spec": "node --test scripts/spec-guard.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fission-ai/openspec": "1.16.0",
     "eslint": "^10.5.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.7.0",

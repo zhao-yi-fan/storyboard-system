@@ -19,7 +19,7 @@
 
 - `storyboard-app/`：React + Vite 前端，最初由 Figma Make 生成，后整理为可维护的应用代码。
 - `backend/`：Go + Gin 后端，使用 MySQL 持久化，集成外部 AI/OSS/视频生成服务。
-- `specs/`：产品和工作流规格说明。
+- `openspec/`：当前能力规格、进行中变更和归档；`docs/`：架构与开发参考。
 - `scripts/`：部署和工具脚本。
 - `DEPLOY.md`：ECS 部署说明。
 
@@ -62,7 +62,7 @@ npm run build
   - 成功：`{ code: 200, data, message: "" }`
   - 失败：`{ code: 0, data: null, message }`
 - 重视 AI/长任务的异步状态追踪和失败记录，不要仅依赖内存缓存或短暂 Toast 提示，必须持久化到 MySQL 数据库中。
-- 新增或修改 AI Provider、模型、尺寸、清晰度、超时、轮询和音频规格时，必须遵循 `specs/ai-client-configuration-architecture.md`，复用配置层和 AI 客户端公共模块，禁止在业务客户端中重复声明默认值。
+- 新增或修改 AI Provider、模型、尺寸、清晰度、超时、轮询和音频规格时，必须遵循 `docs/architecture/ai-client-configuration-architecture.md`，复用配置层和 AI 客户端公共模块，禁止在业务客户端中重复声明默认值。
 - 表结构唯一来源是 `backend-node/app/lib/*_schema.ts`，随应用启动自动执行；禁止手写 SQL 建表，新表必须进 ensure 体系并在 `schema_migrations` 留记录。
 
 常用命令：
@@ -76,18 +76,13 @@ npm run test
 
 ## 规格驱动开发
 
-添加功能时，先在 `specs/` 中查找相关规格说明。如果不存在且功能非平凡，应在实现前创建或更新简洁的 Markdown 规格文档。
+开发前查找 `openspec/specs/<capability>/spec.md`，按 `docs/development/openspec-workflow.md` 建立变更。使用官方 spec-driven 流程：proposal → specs/design → tasks → 实现与验证 → 同步规格并归档。
 
-好的规格文档应定义：
-
-- 用户目标
-- 工作流程步骤
-- 数据结构
-- UI 状态
-- 失败和重试行为
-- 验收标准
-
-规格文档为普通 Markdown 文件。Cursor 规则或 Codex 指令应引用这些规格，而非重复完整的产品需求。
+- 当前能力唯一来源为 `openspec/specs/`；进行中的工作看 `openspec/changes/`。
+- 高影响代码变更必须由同次 diff 中的 `impact.json` 精确关联，或记录有原因的豁免。
+- 规格必须说明 UI 状态、API 契约、数据持久化、失败重试及验收场景（按影响填写）。
+- 归档前任务完成，`validation.md` 记录实际验证与限制；不得把未完成验收标为通过。
+- `specs/` 仅保留迁移导航，不再新增或更新旧式功能规格。
 
 ## 验证
 

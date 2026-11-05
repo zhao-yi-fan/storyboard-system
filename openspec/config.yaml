@@ -1,0 +1,23 @@
+schema: spec-driven
+context: |
+  本项目是 AI 分镜与短剧生成工具。使用中文说明，保留官方 requirement/scenario 标题格式。
+  前端 React + TypeScript；业务后端仅 backend-node/（Egg.js + MySQL），backend/ Go 已冻结，禁止修改。
+  成功响应 { code: 200, data, message: "" }，失败 { code: 0, data: null, message }。
+  AI 长任务状态、输入快照与错误必须持久化，提供失败、重试及恢复入口。
+  AI Provider 配置遵守 docs/architecture/ai-client-configuration-architecture.md，复用公共配置与客户端模块。
+  表结构唯一来源 backend-node/app/lib/*_schema.ts，启动 ensure 并登记 schema_migrations，禁止手写建表 SQL。
+  媒体列表使用缩略图、懒加载和稳定尺寸。禁止提交凭据。
+rules:
+  proposal:
+    - 明确目标、影响能力、范围及不包含内容；同目录提供 impact.json 关联实际代码文件。
+  specs:
+    - 用 SHALL/MUST 表述要求，每项要求至少一个 WHEN/THEN 场景。
+    - 涉及 UI、API、持久化、异步状态或失败重试时必须定义其可验收行为。
+  design:
+    - 说明数据、接口、状态、恢复、兼容性及验证策略；遵循项目架构约束。
+  tasks:
+    - 每个任务必须可验证，区分实现完成和真实环境验收；未验证不得勾选。
+operations:
+  archive:
+    guidance:
+      - 先确认 tasks 完成、validation.md 记录验证证据，再同步当前规格并归档。

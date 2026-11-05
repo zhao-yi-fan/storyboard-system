@@ -53,3 +53,29 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+
+  specs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:spec
+      - run: npm run lint:root
+      - name: Validate specifications and change associations
+        env:
+          SPEC_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          OPENSPEC_TELEMETRY: "0"
+        run: |
+          if [ -z "$SPEC_BASE" ] || [ "$SPEC_BASE" = "0000000000000000000000000000000000000000" ]; then
+            SPEC_BASE=$(git hash-object -t tree /dev/null)
+            npm run check:spec:all
+            node scripts/check-spec-guard.mjs --base "$SPEC_BASE"
+          else
+            node scripts/check-spec-guard.mjs --base "$SPEC_BASE"
+          fi
