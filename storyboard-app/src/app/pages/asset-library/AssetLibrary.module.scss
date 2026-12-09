@@ -176,7 +176,7 @@
 }
 .assetGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: calc(var(--spacing, 0.25rem) * 4);
   padding-bottom: calc(var(--spacing, 0.25rem) * 4);
 }
@@ -713,7 +713,7 @@
 }
 .characterGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: calc(var(--spacing, 0.25rem) * 4);
   padding-bottom: calc(var(--spacing, 0.25rem) * 4);
 }

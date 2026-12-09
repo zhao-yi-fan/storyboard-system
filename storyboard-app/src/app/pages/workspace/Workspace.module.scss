@@ -1286,6 +1286,9 @@
   @supports (color: color-mix(in lab, red, red)) {
     border-color: color-mix(in oklab, var(--color-white, #fff) 7.000000000000001%, transparent);
   }
+  &:hover {
+    border-color: color-mix(in srgb, #fff 24%, transparent);
+  }
 }
 .historyItemCurrent {
   border-color: color-mix(in srgb, oklch(85.5% 0.138 181.071) 45%, transparent);
@@ -1335,17 +1338,29 @@
   padding-bottom: var(--spacing, 0.25rem);
   font-size: 9px;
   color: var(--color-gray-400, oklch(70.7% 0.022 261.325));
+  cursor: pointer;
+  &:disabled {
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
 }
 .historyExtractButton,
+.historyPinButton,
+.historyPinButtonPinned,
 .historyDeleteButton {
   position: absolute;
-  top: var(--spacing, 0.25rem);
   z-index: 10;
   display: none;
+  align-items: center;
+  justify-content: center;
   border-radius: 0.25rem;
   padding: var(--spacing, 0.25rem);
 }
 .historyExtractButton {
+  top: var(--spacing, 0.25rem);
   left: var(--spacing, 0.25rem);
   background-color: color-mix(in srgb, #000 75%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
@@ -1353,7 +1368,22 @@
   }
   color: var(--color-gray-300, oklch(87.2% 0.01 258.338));
 }
+.historyPinButton,
+.historyPinButtonPinned {
+  top: calc(var(--spacing, 0.25rem) * 6);
+  right: var(--spacing, 0.25rem);
+  background-color: color-mix(in srgb, #000 75%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-black, #000) 75%, transparent);
+  }
+  color: var(--color-gray-300, oklch(87.2% 0.01 258.338));
+}
+.historyPinButtonPinned {
+  display: flex;
+  color: var(--color-amber-300, oklch(87.9% 0.169 91.605));
+}
 .historyDeleteButton {
+  top: var(--spacing, 0.25rem);
   right: var(--spacing, 0.25rem);
   background-color: color-mix(in srgb, #000 70%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
@@ -1364,13 +1394,32 @@
 .historyItem:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
   .historyExtractButton,
 .historyItem:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
+  .historyPinButton,
+.historyItem:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
   .historyDeleteButton,
 .historyItemCurrent:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
   .historyExtractButton,
 .historyItemCurrent:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
+  .historyPinButton,
+.historyItemCurrent:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled])
   .historyDeleteButton {
   @media (hover: hover) and (pointer: fine) {
-    display: block;
+    display: flex;
+  }
+}
+.historyItem:focus-within .historyExtractButton,
+.historyItem:focus-within .historyPinButton,
+.historyItem:focus-within .historyDeleteButton,
+.historyItemCurrent:focus-within .historyExtractButton,
+.historyItemCurrent:focus-within .historyPinButton,
+.historyItemCurrent:focus-within .historyDeleteButton {
+  display: flex;
+}
+@media (hover: none) {
+  .historyExtractButton,
+  .historyPinButton,
+  .historyDeleteButton {
+    display: flex;
   }
 }
 .historyIcon {
@@ -1394,13 +1443,6 @@
   padding-inline: var(--spacing, 0.25rem);
   font-size: 8px;
   color: var(--color-teal-200, oklch(91% 0.096 180.426));
-}
-.historyEmpty {
-  display: flex;
-  height: 72px;
-  align-items: center;
-  font-size: 11px;
-  color: var(--color-gray-700, oklch(37.3% 0.034 259.733));
 }
 .settingsPanel {
   position: absolute;
@@ -2848,8 +2890,9 @@
 .fullscreenButton,
 .extractButton,
 .videoTimeoutAction,
-.historyVersionButton,
 .historyExtractButton,
+.historyPinButton,
+.historyPinButtonPinned,
 .secondaryButton {
   @include interaction.feedback(neutral);
 }

@@ -203,7 +203,9 @@ export function WorkspacePreviewStage({
               ) : null}
               <button
                 type="button"
-                className={styles.historyExtractButton}
+                className={
+                  generation.is_pinned ? styles.historyPinButtonPinned : styles.historyPinButton
+                }
                 onClick={() => void handleTogglePinGeneration(generation)}
                 disabled={activeMediaActionKey === "pin:" + generation.id}
                 aria-label={generation.is_pinned ? "取消钉住历史版本" : "钉住历史版本"}
