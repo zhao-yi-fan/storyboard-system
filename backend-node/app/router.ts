@@ -28,6 +28,7 @@ module.exports = (app: {
   router.get('/api/health/deep', controller.health.deep);
   router.get('/api/projects/:id/cost-summary', controller.cost.project);
   router.get('/api/scenes/:id/cost', controller.cost.scene);
+  router.get('/api/cost/volc-bills', controller.cost.bills);
   router.get('/api/cost/models', controller.cost.models);
   router.post('/api/auth/login', controller.auth.login);
   router.post('/api/auth/logout', controller.auth.logout);

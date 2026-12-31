@@ -34,6 +34,11 @@
 - [x] 6.1 在变更目录补充 `impact.json` 精确列出本次全部改动文件，运行 `backend-node`（`npm run typecheck && npm run lint && npm run test`）、`storyboard-app`（`npm run typecheck && npm run lint && npm run build`）与 `npm run check:spec:working` 全部通过。
 - [ ] 6.2 【真实环境验收】部署后，在真实环境触发 1 次视频生成与 1 次 LLM 优化，核对 `ai_usage_records` 流水数量、估算金额与前端三处展示一致，并将结果记录到 `validation.md`。
 
+## 7. 火山账单对账
+
+- [x] 7.1 补齐图片价格，接入账单分页、定时同步、幂等快照与失败恢复。
+- [x] 7.2 实现负责人可见的按日按模型对账展示，完成真实账单只读核验与回归检查。
+
 ## Workflow follow-up
 
 - 所有任务完成且 `validation.md` 补齐后，执行 `npx openspec archive add-ai-usage-cost-tracking --yes` 同步规格并归档。

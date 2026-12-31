@@ -22,7 +22,11 @@ describe('provider usage parsing', () => {
       extractProviderUsage('ark', { usage: { completion_tokens: 108900 } }).quantity,
       108900,
     );
-    assert.equal(extractProviderUsage('ark', { usage: { generated_images: 1 } }).quantity, 1);
+    assert.equal(
+      extractProviderUsage('ark', { usage: { generated_images: 1, completion_tokens: 123 } })
+        .quantity,
+      1,
+    );
     assert.equal(
       extractProviderUsage('dashscope', { usage: { output_video_duration: 8 } }).quantity,
       8,
@@ -51,7 +55,7 @@ describe('provider usage callbacks', () => {
         new Response(
           JSON.stringify({
             data: [{ url: 'https://example.com/image.png' }],
-            usage: { generated_images: 1 },
+            usage: { generated_images: 1, completion_tokens: 123 },
           }),
           { status: 200 },
         );

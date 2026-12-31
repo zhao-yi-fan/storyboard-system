@@ -90,7 +90,7 @@ describe('official pricing and account overrides', () => {
       estimateUsageCost(m.SEEDANCE, { quantity: 100000 }, 'succeeded', '1080P').estimated_cost,
       5.1,
     );
-    assert.equal(previewUsageCost(m.SEEDREAM_IMAGE, 1).estimated_cost, null);
+    assert.equal(previewUsageCost(m.SEEDREAM_IMAGE, 1).estimated_cost, 0.25);
     assert.equal(previewUsageCost(m.DASHSCOPE_VOICE_DESIGN, 1).estimated_cost, 0.01);
   });
   it('honors zero, ignores invalid rates and preserves unaffected tiers', () => {

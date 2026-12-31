@@ -137,7 +137,7 @@ export function extractProviderUsage(provider: string, body: JsonRecord) {
   return {
     quantity: number(
       provider === 'ark'
-        ? (raw?.completion_tokens ?? raw?.generated_images)
+        ? (raw?.generated_images ?? raw?.completion_tokens)
         : (raw?.output_video_duration ?? raw?.duration ?? raw?.image_count),
     ),
     input_tokens: number(raw?.prompt_tokens ?? raw?.input_tokens),

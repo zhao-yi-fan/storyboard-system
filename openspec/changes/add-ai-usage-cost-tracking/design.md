@@ -22,7 +22,7 @@
 **Non-Goals:**
 
 - 不做历史 `scene_media_generations` 成本回填（留作后续独立变更）。
-- 不接供应商账单 API 对账。
+- 不把账户实付摊派到单个项目。
 - 不做跨用户管理员视图。
 - 不修改已冻结的 `backend/` Go 代码。
 
@@ -78,6 +78,24 @@
 
 在后端配置层的 `ACCOUNT_PRICES` 中按供应商模型 ID 设置人民币单价，同时更新 `VERSION` 并重新启动服务。配置作用于共用该供应商账户的所有项目。公开价随版本维护，不在线抓取。负数和非有限值不覆盖公开价。模型尚未登记计价单位时仍按未知处理。
 
-- [火山方舟](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh) 的 Seedance 2.0 当前仅有无视频输入链路，480p、720p 每百万 Token 46 元，1080p 51 元。若接入视频参考，需先增加独立档位。Seedream 4.5 直连价待核实。
+- [火山方舟](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh) 的 Seedance 2.0 当前仅有无视频输入链路，480p、720p 每百万 Token 46 元，1080p 51 元。若接入视频参考，需先增加独立档位。Seedream 4.5 文生图与图像编辑按账户账单 0.25 元/张。
 - [百炼](https://help.aliyun.com/zh/model-studio/model-pricing) 国内万相 2.7 每秒 720p 0.6 元、1080p 1 元，当前客户端仅开放 720p。Qwen 创建音色每个 0.01 元，返回的试听不另计合成费。
 - [DeepSeek Flash](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 每百万 Token 空闲时段缓存命中、未命中、输出依次为 0.02、1、4 元，高峰翻倍。北京时间周一至周五 9–12 点及 14–18 点按高峰估算，排除[2026](https://www.kashi.gov.cn/ksdqxzgs/c115966/202511/563700be05434fc6b7cc5e032476ffe9.shtml) 和 [2027](https://www.forestry.gov.cn/lyj/1/szxx/20261105/695102.html) 公布的放假区间。未维护日历年份的潜在高峰时段缺价时保留 NULL。
+
+## 火山账单
+
+后端以独立只读凭证分页查询 ListBillDetail。每小时由单 worker 在数据库互斥锁内刷新北京时间本月与上月，按月原子替换聚合快照。失败保留上次成功数据并记录状态。首次历史月份可用脚本同步。仅存支持模型的人民币用量、金额与日期，不存原始账户身份、签名或密钥。
+按消费日期与模型汇总 Price × Count、Price × DeductionCount 和 PaidAmount，资源抵扣是按单价折算值。独立退款、优惠和未付差额不作为资源抵扣。与本站同日同模型成功流水估算比较，日期以数据库记录时间换算北京时间，跨日任务可能有差异。仅指定负责人在本人项目成本面板可看账户汇总。
+
+### 启用及核验
+
+每套数据库对应一个供应商账户。通过服务进程环境注入 VOLCENGINE_ACCESS_KEY_ID、VOLCENGINE_SECRET_ACCESS_KEY、VOLCENGINE_REGION，使用账单只读子用户。设置 VOLCENGINE_BILLING_ENABLED=true 后每小时第 15 分同步，VOLCENGINE_BILLING_OWNER_ID 为获授权的本站用户数字 ID，缺省无人可读。切换供应商账户需先隔离旧库快照。勿提交凭证或开启 SDK 请求调试日志。
+负责人从本人项目成本统计面板按月查询 GET /api/cost/volc-bills?period=YYYY-MM。刷新按钮只重读数据库。对账数据仅含已识别的人民币消费项，账单可能滞后。
+
+在 backend-node 构建后，可只读预览指定月份：
+
+```sh
+node --env-file="$HOME/.config/storyboard/volcengine.env" scripts/sync-volc-bills.mjs --preview 2026-07
+```
+
+去掉 --preview 会写入当前后端配置的数据库，需先启动应用完成表迁移。多个账期可用空格分隔。不传月份时处理本月和上月。

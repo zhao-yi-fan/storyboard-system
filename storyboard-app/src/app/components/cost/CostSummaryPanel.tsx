@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type CostGroup, type CostSummary, formatCost, getProjectCost } from "../../api/cost";
 import { Button } from "../ui/button";
+import { BillPanel } from "./BillPanel";
 
 export function CostSummaryPanel({ projectId }: { projectId: number }) {
   const [result, setResult] = useState<{ id: number; data?: CostSummary; error?: string } | null>(
@@ -101,6 +102,7 @@ export function CostSummaryPanel({ projectId }: { projectId: number }) {
         ))}
       </ol>
       {!data.attempts && <p>尚无接入统计后的调用记录</p>}
+      {data.can_read_bills && <BillPanel />}
     </div>
   );
 }

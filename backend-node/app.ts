@@ -1,4 +1,5 @@
 'use strict';
+const { ensureVolcBillSchema } = require('./app/lib/volc_bill_schema');
 const { ensureAiUsageSchema } = require('./app/lib/ai_usage_schema');
 
 import type { AuthConfig } from './app/lib/auth_schema';
@@ -52,6 +53,7 @@ class AppBootHook {
       await runSchemaSteps(pool, [
         { name: 'auth', ensure: ensureAuthSchema },
         { name: 'ai_usage_records', ensure: ensureAiUsageSchema },
+        { name: 'volc_bill_months', ensure: ensureVolcBillSchema },
         { name: 'asset_workspace', ensure: ensureAssetWorkspaceSchema },
         { name: 'personal_image_version_source', ensure: ensurePersonalImageSchema },
         { name: 'scene_generation', ensure: ensureSceneGenerationSchema },

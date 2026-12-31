@@ -28,10 +28,10 @@ const wanPrice = Object.freeze({
   resolutions: Object.freeze({ '720p': 0.6, '1080p': 1 }),
 });
 // https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
-// Seedance requests currently contain no video input. Seedream 4.5 direct pricing is unverified.
+// Seedance requests currently contain no video input. Seedream 4.5 uses the account bill rate.
 // Rates are CNY per individual unit. NULL means the account price is not configured.
 export const AI_PRICING = Object.freeze({
-  VERSION: '2026-12-10-public-v1',
+  VERSION: '2026-12-billing-v2',
   CURRENCY: 'CNY',
   MODELS: Object.freeze<Record<string, ModelPrice>>({
     [DEFAULT_PROVIDER_MODEL.SEEDANCE]: Object.freeze({
@@ -68,6 +68,7 @@ type Override = Partial<
 >;
 type Overrides = Readonly<Record<string, Override>>;
 export const ACCOUNT_PRICES: Overrides = Object.freeze({
+  [DEFAULT_PROVIDER_MODEL.SEEDREAM_IMAGE]: Object.freeze({ rate: 0.25 }),
   // [DEFAULT_PROVIDER_MODEL.WANX_VIDEO]: { resolutions: { '720p': 0.45 } },
   // [DEFAULT_PROVIDER_MODEL.DEEPSEEK]: { input_rate: 0.8e-6 },
 });

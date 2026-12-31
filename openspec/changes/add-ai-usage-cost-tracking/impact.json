@@ -1,9 +1,30 @@
 {
   "files": [
-    "storyboard-app/src/app/components/cost/SceneCostLabel.tsx"
+    "backend-node/.env.example",
+    "backend-node/app.ts",
+    "backend-node/app/controller/cost.ts",
+    "backend-node/app/lib/ai_client_http.ts",
+    "backend-node/app/lib/volc_bill.ts",
+    "backend-node/app/lib/volc_bill_schema.ts",
+    "backend-node/app/lib/volc_report.ts",
+    "backend-node/app/lib/volc_sync.ts",
+    "backend-node/app/router.ts",
+    "backend-node/app/schedule/sync_volc_bills.ts",
+    "backend-node/config/sections/billing.ts",
+    "backend-node/config/shared/pricing.ts",
+    "backend-node/package-lock.json",
+    "backend-node/package.json",
+    "backend-node/scripts/sync-volc-bills.mjs",
+    "backend-node/test/ai_usage_cost.test.ts",
+    "backend-node/test/ai_usage_provider.test.ts",
+    "backend-node/test/volc_bill.test.ts",
+    "storyboard-app/src/app/api/cost.ts",
+    "storyboard-app/src/app/components/cost/BillPanel.tsx",
+    "storyboard-app/src/app/components/cost/CostSummaryPanel.test.tsx",
+    "storyboard-app/src/app/components/cost/CostSummaryPanel.tsx"
   ],
   "capabilities": [
     "generation-cost"
   ],
-  "reason": "片段 ID 缺失时跳过成本查询和展示，避免工作台读取空结果。"
+  "reason": "补齐 Seedream 账户单价，按月自动同步火山账单，隔离账户对账数据和项目估算。"
 }

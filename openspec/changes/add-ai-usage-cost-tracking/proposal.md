@@ -6,6 +6,8 @@
 
 ## What Changes
 
+- 补齐 Seedream 4.5 价格，自动同步火山账单并按日期和模型核对理论成本、抵扣和实付。
+
 - 新增 AI 用量与成本流水持久化表 `ai_usage_records`（通过 `app/lib/ai_usage_schema.ts` ensure 并登记 `schema_migrations`），记录每次计费调用的归属、用途、模型、原始用量、估算费用与价目版本。
 - 新增配置层版本化价目表 `backend-node/config/shared/pricing.ts`（默认使用可核实的官方公开价，供应商账户自定义价优先，两者均缺失为 NULL，免费调用为 0），遵守 `docs/architecture/ai-client-configuration-architecture.md` 规范。
 - 在 `backend-node/app/lib/ai_clients.ts`、`ai_client_http.ts` 与 `deepseek.ts` 中通过可选 `onUsage` 回调透传 Provider 原始用量，不改变现有函数签名和返回结构。
@@ -16,7 +18,7 @@
 ### Out of Scope（本期不包含）
 
 - 历史 `scene_media_generations` 数据的成本回填（`backfill_estimated`）。
-- 供应商账单 API 自动对账（`reconciled`）。
+- 其他供应商对账及按单次请求摊派账户费用。
 - 管理员全局跨用户成本视图。
 - 人工盲评平台接入与“评审合格”分母替换（本期以 `is_current = 1` 且成功近似合格）。
 

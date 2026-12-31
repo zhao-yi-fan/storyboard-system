@@ -1,11 +1,19 @@
 'use strict';
 
+import { canReadBills } from '../../config/sections/billing';
+import { billReport } from '../lib/volc_report';
 const { ApiController } = require('../lib/api_controller');
 
 class CostController extends ApiController {
   async project() {
+    await this.respond(async () => ({
+      ...(await this.ctx.service.aiUsage.summary(this.requirePositiveId(this.ctx.params.id))),
+      can_read_bills: canReadBills(Number(this.ctx.state.currentUser.id)),
+    }));
+  }
+  async bills() {
     await this.respond(() =>
-      this.ctx.service.aiUsage.summary(this.requirePositiveId(this.ctx.params.id)),
+      billReport(this.app.mysqlPool, Number(this.ctx.state.currentUser.id), this.ctx.query.period),
     );
   }
   async scene() {

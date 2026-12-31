@@ -18,6 +18,7 @@ export type CostGroup = {
   title?: string;
 };
 export type CostSummary = CostGroup & {
+  can_read_bills?: boolean;
   currency: string;
   by_capability: CostGroup[];
   by_model: CostGroup[];
@@ -33,3 +34,25 @@ export const getModelCosts = (from?: string, to?: string) =>
 export function formatCost(value: number | null | undefined) {
   return value === null || value === undefined ? "单价待配置" : `¥${value.toFixed(2)}`;
 }
+
+export type BillReport = {
+  period: string;
+  synced_at: string | null;
+  failed: boolean;
+  rows: {
+    day: string;
+    model: string;
+    estimate: number | null;
+    attempts: number;
+    difference: number | null;
+    bill: {
+      theoretical: number;
+      deduction: number;
+      paid: number;
+      quantity: number;
+      deducted_quantity: number;
+    } | null;
+  }[];
+};
+export const getBills = (period: string) =>
+  apiClient.get<BillReport>("/cost/volc-bills", { period });
