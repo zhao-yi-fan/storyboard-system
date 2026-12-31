@@ -1,4 +1,5 @@
 'use strict';
+import type { UsageCallback } from './ai_client_http';
 
 const { requestDeepSeekText } = require('./deepseek');
 import type { StoryboardAppConfig } from './entity';
@@ -35,9 +36,11 @@ export function buildSceneDescriptionUserMessage(title: unknown, description: un
 export async function optimizeSceneDescription(
   config: StoryboardAppConfig,
   payload: Record<string, unknown>,
+  options: { onUsage?: UsageCallback } = {},
 ) {
   const originalDescription = normalizeDescription(payload?.description);
   const rawOptimizedDescription = await requestDeepSeekText(config, {
+    onUsage: options.onUsage,
     systemPrompt: SCENE_DESCRIPTION_SYSTEM_PROMPT,
     userPrompt: buildSceneDescriptionUserMessage(payload?.title, originalDescription),
     temperature: 0.2,

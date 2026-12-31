@@ -1,4 +1,5 @@
 'use strict';
+const { ensureAiUsageSchema } = require('./app/lib/ai_usage_schema');
 
 import type { AuthConfig } from './app/lib/auth_schema';
 import type { SqlExecutor, StoryboardAppConfig } from './app/lib/entity';
@@ -8,7 +9,10 @@ const { ensureAuthSchema, ensureBootstrapAuthUser } = require('./app/lib/auth_sc
 const { ensureShotDirectionAnalysisSchema } = require('./app/lib/shot_direction_schema');
 const { ensureAssetWorkspaceSchema } = require('./app/lib/asset_workspace_schema');
 const { ensureLocalWorkerSchema } = require('./app/lib/local_worker_schema');
-const { ensureSceneGenerationSchema, ensureGenerationPinColumns } = require('./app/lib/scene_generation_schema');
+const {
+  ensureSceneGenerationSchema,
+  ensureGenerationPinColumns,
+} = require('./app/lib/scene_generation_schema');
 const { ensureSchemaMigrationsTable, runSchemaSteps } = require('./app/lib/schema_migrations');
 const { ensurePersonalImageSchema } = require('./app/lib/personal_image_schema');
 
@@ -47,6 +51,7 @@ class AppBootHook {
       await ensureSchemaMigrationsTable(pool);
       await runSchemaSteps(pool, [
         { name: 'auth', ensure: ensureAuthSchema },
+        { name: 'ai_usage_records', ensure: ensureAiUsageSchema },
         { name: 'asset_workspace', ensure: ensureAssetWorkspaceSchema },
         { name: 'personal_image_version_source', ensure: ensurePersonalImageSchema },
         { name: 'scene_generation', ensure: ensureSceneGenerationSchema },

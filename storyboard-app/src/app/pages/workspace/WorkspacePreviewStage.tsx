@@ -1,6 +1,7 @@
 import { Camera, Film, Loader2, Pin, PinOff, Play, Scissors, X } from "lucide-react";
 
 import type { Storyboard, StoryboardMediaGeneration } from "../../api";
+import { SceneCostLabel } from "../../components/cost/SceneCostLabel";
 import { SignedImage, SignedVideo } from "../../components/media/SignedMedia";
 import { GENERATION_STATUS } from "../../constants/domain";
 import {
@@ -145,7 +146,15 @@ export function WorkspacePreviewStage({
       </div>
 
       <div className={styles.history}>
-        <div className={styles.historyTitle}>History</div>
+        <div className={styles.historyTitle}>
+          History{" "}
+          {selectedShot && (
+            <SceneCostLabel
+              sceneId={selectedShot.scene_id}
+              revision={videoGenerations.map((item) => `${item.id}:${item.status}`).join(",")}
+            />
+          )}
+        </div>
         <div className={styles.historyList}>
           {videoGenerations.map((generation, index) => (
             <div
@@ -238,9 +247,7 @@ export function WorkspacePreviewStage({
               </div>
               <div className={styles.historyEmptyCopy}>
                 <p className={styles.historyEmptyTitle}>还没有视频历史版本</p>
-                <p className={styles.historyEmptyDescription}>
-                  生成视频后，历史版本会显示在这里。
-                </p>
+                <p className={styles.historyEmptyDescription}>生成视频后，历史版本会显示在这里。</p>
               </div>
             </div>
           ) : null}

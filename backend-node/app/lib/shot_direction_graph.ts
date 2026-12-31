@@ -1,8 +1,8 @@
 'use strict';
-
 import { END, START, StateGraph, StateSchema } from '@langchain/langgraph';
 import { z } from 'zod';
 
+import type { UsageCallback } from './ai_client_http';
 import { requestDeepSeekText } from './deepseek';
 import type { DbRow } from './entity';
 import { LLM_JSON_PROTOCOL } from './llm_json_protocol';
@@ -203,9 +203,11 @@ async function requestShotDirectionAnalysis(
   config: Record<string, unknown>,
   scene: Record<string, unknown>,
   storyboards: Array<Record<string, unknown>>,
+  onUsage?: UsageCallback,
 ) {
   ensureConfigured(config);
   const content = await requestDeepSeekText(config, {
+    onUsage,
     systemPrompt: SYSTEM_PROMPT,
     userPrompt: buildUserPrompt(scene, storyboards),
     temperature: 0.2,
@@ -215,6 +217,7 @@ async function requestShotDirectionAnalysis(
 }
 
 export function buildShotDirectionGraph(options: {
+  onUsage?: UsageCallback;
   config: Record<string, unknown>;
   persistResults: (analyses: Array<Record<string, unknown>>) => Promise<void>;
 }) {
@@ -234,6 +237,7 @@ export function buildShotDirectionGraph(options: {
         options.config,
         state.scene,
         state.storyboards,
+        options.onUsage,
       );
       return { analyses: result.parsed, raw_output: result.raw };
     })

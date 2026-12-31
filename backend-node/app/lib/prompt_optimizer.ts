@@ -1,4 +1,5 @@
 'use strict';
+import type { UsageCallback } from './ai_client_http';
 
 const { requestDeepSeekText } = require('./deepseek');
 const { assertCompositePromptLength } = require('./composite_prompt');
@@ -62,6 +63,7 @@ export async function optimizeStoryboardPrompt(
   config: Record<string, unknown>,
   prompt: string,
   context: Record<string, unknown> = {},
+  options: { onUsage?: UsageCallback } = {},
 ) {
   const originalPrompt = assertCompositePromptLength(prompt);
   if (!originalPrompt.trim()) {
@@ -69,6 +71,7 @@ export async function optimizeStoryboardPrompt(
   }
 
   const rawOptimizedPrompt = await requestDeepSeekText(config, {
+    onUsage: options.onUsage,
     systemPrompt: SYSTEM_PROMPT,
     userPrompt: buildPromptOptimizationUserMessage(originalPrompt, context),
     temperature: 0.25,

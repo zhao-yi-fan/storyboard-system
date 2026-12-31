@@ -126,3 +126,39 @@ export function findFirstVideoUrl(value: unknown): string {
   }
   return '';
 }
+
+export function extractProviderUsage(provider: string, body: JsonRecord) {
+  const raw = body?.usage ?? body?.data?.usage ?? null;
+  const number = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  };
+  return {
+    quantity: number(
+      provider === 'ark'
+        ? (raw?.completion_tokens ?? raw?.generated_images)
+        : (raw?.output_video_duration ?? raw?.duration ?? raw?.image_count),
+    ),
+    input_tokens: number(raw?.prompt_tokens ?? raw?.input_tokens),
+    output_tokens: number(raw?.completion_tokens ?? raw?.output_tokens),
+    cached_input_tokens: number(
+      raw?.prompt_cache_hit_tokens ?? raw?.prompt_tokens_details?.cached_tokens,
+    ),
+    raw_usage: raw,
+  };
+}
+
+export type UsageCallback = (usage: ReturnType<typeof extractProviderUsage>) => unknown;
+
+export async function notifyProviderUsage(
+  provider: string,
+  body: JsonRecord,
+  callback?: UsageCallback,
+) {
+  try {
+    await callback?.(extractProviderUsage(provider, body));
+  } catch {
+    // Usage observers must never change provider request behavior.
+  }
+}

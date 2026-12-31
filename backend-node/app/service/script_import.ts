@@ -1,4 +1,5 @@
 'use strict';
+import { trackUsage, type UsageHooks } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 import type { DbRow } from '../lib/entity';
@@ -20,7 +21,9 @@ type ParseScriptFn = (
 /** 文本指纹：续传时校验文本未被改过，切分才可复用。 */
 function hashScriptText(scriptText: string): string {
   const { createHash } = require('node:crypto');
-  return createHash('sha256').update(String(scriptText || '').trim()).digest('hex');
+  return createHash('sha256')
+    .update(String(scriptText || '').trim())
+    .digest('hex');
 }
 
 class ScriptImportService extends Service {
@@ -50,7 +53,26 @@ class ScriptImportService extends Service {
       throw new Error('project not found');
     }
 
-    const { cleaned, document } = await parseScript(this.app.config.storyboard, scriptText);
+    const { cleaned, document } = await trackUsage(
+      this.ctx,
+      {
+        target_type: 'project',
+        target_id: projectId,
+        provider: 'deepseek',
+        model: this.app.config.storyboard.deepSeekModel,
+        capability: 'llm',
+        purpose: 'script_import',
+      },
+      async (hooks) =>
+        (
+          parseScript as ParseScriptFn &
+            ((
+              config: DeepSeekConfig,
+              text: string,
+              options: UsageHooks,
+            ) => ReturnType<ParseScriptFn>)
+        )(this.app.config.storyboard, scriptText, hooks),
+    );
     const { parsed, normalizedCharacters } = normalizeLLMStoryboardDocument(document);
 
     const conn = await this.pool.getConnection();
@@ -66,43 +88,43 @@ class ScriptImportService extends Service {
           'UPDATE projects SET script_text = ? WHERE id = ? AND deleted_at IS NULL',
           [cleaned, projectId],
         );
-      await conn.execute(
-        'UPDATE asset_requirements SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
-        [projectId],
-      );
+        await conn.execute(
+          'UPDATE asset_requirements SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
+          [projectId],
+        );
 
-      await conn.query(
-        `
+        await conn.query(
+          `
         DELETE sc FROM storyboard_characters sc
         JOIN storyboards sb ON sc.storyboard_id = sb.id
         WHERE sb.project_id = ?
       `,
-        [projectId],
-      );
-      await conn.query(
-        `DELETE sc FROM scene_characters sc
+          [projectId],
+        );
+        await conn.query(
+          `DELETE sc FROM scene_characters sc
          JOIN scenes s ON sc.scene_id = s.id
          WHERE s.project_id = ?`,
-        [projectId],
-      );
-      await conn.query(
-        `DELETE sau FROM scene_asset_usages sau
+          [projectId],
+        );
+        await conn.query(
+          `DELETE sau FROM scene_asset_usages sau
          JOIN scenes s ON sau.scene_id = s.id
          WHERE s.project_id = ?`,
-        [projectId],
-      );
-      await conn.execute(
-        'UPDATE storyboards SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
-        [projectId],
-      );
-      await conn.execute(
-        'UPDATE scenes SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
-        [projectId],
-      );
-      await conn.execute(
-        'UPDATE chapters SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
-        [projectId],
-      );
+          [projectId],
+        );
+        await conn.execute(
+          'UPDATE storyboards SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
+          [projectId],
+        );
+        await conn.execute(
+          'UPDATE scenes SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
+          [projectId],
+        );
+        await conn.execute(
+          'UPDATE chapters SET deleted_at = NOW() WHERE project_id = ? AND deleted_at IS NULL',
+          [projectId],
+        );
       }
 
       const [characterRows] = await conn.query(

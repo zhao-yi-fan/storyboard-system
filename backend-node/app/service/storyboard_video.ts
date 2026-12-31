@@ -1,4 +1,6 @@
 'use strict';
+import { previewUsageCost, resolveUsageModel } from '../lib/ai_usage_cost';
+import { trackUsage } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 
@@ -125,6 +127,16 @@ class StoryboardVideoService extends Service {
           { audio: generateAudio, useFirstFrame },
         );
     return {
+      ...previewUsageCost(
+        resolveUsageModel(
+          this.app.config.storyboard,
+          model,
+          this.ctx.service.storyboardReference.isSeedanceVideoModel(model) ? 'ark' : 'dashscope',
+          useFirstFrame,
+        ),
+        selectedDuration,
+        resolution,
+      ),
       prompt_mode: composite ? 'composite' : 'legacy',
       model,
       duration: selectedDuration,
@@ -260,24 +272,26 @@ class StoryboardVideoService extends Service {
     let generation;
     try {
       generation = await this.ctx.service.mediaGeneration.create({
-      storyboard_id: id,
-      media_type: MEDIA_TYPE.VIDEO,
-      model: preview.model,
-      status: GENERATION_STATUS.GENERATING,
-      source_url: preview.use_first_frame ? current.thumbnail_url || null : null,
-      meta_json: JSON.stringify({
-        prompt_mode: preview.prompt_mode,
-        resolution: preview.resolution,
-        duration: preview.duration,
-        audio: preview.audio,
-        use_first_frame: preview.use_first_frame,
-        first_frame_status: preview.source_image_status,
-        reference_image_count: preview.reference_images?.length || 0,
-        audio_reference_count: preview.audio_reference_assets?.length || 0,
-        audio_reference_characters: (preview.audio_reference_assets || []).map((item) => item.name),
-        audio_reference_total_duration: preview.audio_reference_total_duration || 0,
-      }),
-    });
+        storyboard_id: id,
+        media_type: MEDIA_TYPE.VIDEO,
+        model: preview.model,
+        status: GENERATION_STATUS.GENERATING,
+        source_url: preview.use_first_frame ? current.thumbnail_url || null : null,
+        meta_json: JSON.stringify({
+          prompt_mode: preview.prompt_mode,
+          resolution: preview.resolution,
+          duration: preview.duration,
+          audio: preview.audio,
+          use_first_frame: preview.use_first_frame,
+          first_frame_status: preview.source_image_status,
+          reference_image_count: preview.reference_images?.length || 0,
+          audio_reference_count: preview.audio_reference_assets?.length || 0,
+          audio_reference_characters: (preview.audio_reference_assets || []).map(
+            (item) => item.name,
+          ),
+          audio_reference_total_duration: preview.audio_reference_total_duration || 0,
+        }),
+      });
     } catch (error) {
       // 建 generation 行失败：把抢占回滚成失败态，避免烂在 generating 无人认领。
       await this.app.mysqlPool.execute(
@@ -318,48 +332,87 @@ class StoryboardVideoService extends Service {
       }
       const prompt = preview.final_prompt;
       const result = this.ctx.service.storyboardReference.isSeedanceVideoModel(preview.model)
-        ? await generateSeedanceVideo(
-            this.app,
-            prompt,
-            imageInput,
-            preview.duration,
-            preview.use_first_frame,
-            (preview.reference_images || []).map((item) => item.url),
-            (preview.audio_reference_assets || []).map((item) => item.url),
-            preview.resolution,
-            preview.audio,
+        ? await trackUsage(
+            this.ctx,
             {
-              onTaskCreated: async (taskId: string) => {
-                const currentGeneration =
-                  await this.ctx.service.mediaGeneration.findById(generationId);
-                await this.ctx.service.mediaGeneration.update(generationId, {
-                  meta_json: {
-                    ...parseMediaGenerationMeta(currentGeneration?.meta_json),
-                    provider_task_id: taskId,
-                  },
-                });
+              target_type: 'storyboard',
+              target_id: id,
+              capability: 'video',
+              purpose: 'storyboard_video',
+              provider: 'ark',
+              model: preview.model,
+              generation_id: generation.id,
+              request_params: {
+                duration: preview.duration,
+                resolution: preview.resolution,
+                use_first_frame: preview.use_first_frame,
               },
             },
+            async (hooks) =>
+              generateSeedanceVideo(
+                this.app,
+                prompt,
+                imageInput,
+                preview.duration,
+                preview.use_first_frame,
+                (preview.reference_images || []).map((item) => item.url),
+                (preview.audio_reference_assets || []).map((item) => item.url),
+                preview.resolution,
+                preview.audio,
+                {
+                  onTaskCreated: async (taskId: string) => {
+                    const currentGeneration =
+                      await this.ctx.service.mediaGeneration.findById(generationId);
+                    await this.ctx.service.mediaGeneration.update(generationId, {
+                      meta_json: {
+                        ...parseMediaGenerationMeta(currentGeneration?.meta_json),
+                        provider_task_id: taskId,
+                      },
+                    });
+                  },
+                },
+                hooks,
+              ),
           )
-        : await generateWanxVideo(
-            this.app,
-            prompt,
-            imageInput,
-            preview.model,
-            preview.duration,
-            preview.use_first_frame,
+        : await trackUsage(
+            this.ctx,
             {
-              onTaskCreated: async (taskId: string) => {
-                const currentGeneration =
-                  await this.ctx.service.mediaGeneration.findById(generationId);
-                await this.ctx.service.mediaGeneration.update(generationId, {
-                  meta_json: {
-                    ...parseMediaGenerationMeta(currentGeneration?.meta_json),
-                    provider_task_id: taskId,
-                  },
-                });
+              target_type: 'storyboard',
+              target_id: id,
+              capability: 'video',
+              purpose: 'storyboard_video',
+              provider: 'dashscope',
+              model: preview.model,
+              generation_id: generation.id,
+              request_params: {
+                duration: preview.duration,
+                resolution: preview.resolution,
+                use_first_frame: preview.use_first_frame,
               },
             },
+            async (hooks) =>
+              generateWanxVideo(
+                this.app,
+                prompt,
+                imageInput,
+                preview.model,
+                preview.duration,
+                preview.use_first_frame,
+                {
+                  ...hooks,
+                  onTaskCreated: async (taskId: string) => {
+                    await hooks.onTaskCreated?.(taskId);
+                    const currentGeneration =
+                      await this.ctx.service.mediaGeneration.findById(generationId);
+                    await this.ctx.service.mediaGeneration.update(generationId, {
+                      meta_json: {
+                        ...parseMediaGenerationMeta(currentGeneration?.meta_json),
+                        provider_task_id: taskId,
+                      },
+                    });
+                  },
+                },
+              ),
           );
       await this.applySucceededVideoGeneration(id, generationId, storyboard, result, {
         sourceUrl: preview.use_first_frame ? storyboard.thumbnail_url : '',
@@ -505,8 +558,36 @@ class StoryboardVideoService extends Service {
     });
     try {
       const result = this.ctx.service.storyboardReference.isSeedanceVideoModel(generation.model)
-        ? await pollSeedanceVideoTask(this.app, taskId)
-        : await pollWanxVideoTask(this.app, taskId);
+        ? await trackUsage(
+            this.ctx,
+            {
+              target_type: 'storyboard',
+              target_id: id,
+              capability: 'video',
+              purpose: 'storyboard_video',
+              provider: 'ark',
+              model: generation.model,
+              generation_id: generation.id,
+              request_params: meta,
+            },
+            async (hooks) => pollSeedanceVideoTask(this.app, taskId, hooks),
+            taskId,
+          )
+        : await trackUsage(
+            this.ctx,
+            {
+              target_type: 'storyboard',
+              target_id: id,
+              capability: 'video',
+              purpose: 'storyboard_video',
+              provider: 'dashscope',
+              model: generation.model,
+              generation_id: generation.id,
+              request_params: meta,
+            },
+            async (hooks) => pollWanxVideoTask(this.app, taskId, hooks),
+            taskId,
+          );
       await this.applySucceededVideoGeneration(id, generation.id, storyboard, result, {
         sourceUrl: generation.source_url || '',
         promptMode: meta.prompt_mode as string | undefined,

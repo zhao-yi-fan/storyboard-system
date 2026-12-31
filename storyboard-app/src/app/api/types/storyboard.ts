@@ -89,6 +89,10 @@ export type StoryboardCoverGenerationFields = {
 };
 
 export type StoryboardCoverGenerationPreview = {
+  cost_status?: "price_pending" | "usage_pending" | "estimated";
+  estimated_cost?: number | null;
+  currency?: string;
+  price_version?: string;
   prompt_mode?: PromptMode;
   mode: Extract<GenerationInputMode, "reference" | "text-only"> | string;
   model: string;
@@ -154,6 +158,10 @@ export type PromptDisplayToken = {
 };
 
 export type StoryboardVideoGenerationPreview = {
+  cost_status?: "price_pending" | "usage_pending" | "estimated";
+  estimated_cost?: number | null;
+  currency?: string;
+  price_version?: string;
   prompt_mode: PromptMode;
   model: string;
   duration: number;

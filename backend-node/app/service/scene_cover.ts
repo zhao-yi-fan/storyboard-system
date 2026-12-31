@@ -1,4 +1,6 @@
 'use strict';
+import { previewUsageCost } from '../lib/ai_usage_cost';
+import { trackUsage } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 const path = require('node:path');
@@ -41,6 +43,7 @@ class SceneCoverService extends Service {
       referenceState.mappings,
     );
     return {
+      ...previewUsageCost(this.app.config.storyboard.seedreamImageModel, 1),
       prompt_mode: 'composite',
       mode: referenceState.reference_images.length ? 'reference' : 'text-only',
       model: this.app.config.storyboard.seedreamImageModel || 'seedream-4.5',
@@ -109,10 +112,25 @@ class SceneCoverService extends Service {
     let stored;
     let previewPath;
     try {
-      const imageUrl = await generateSeedreamImage(
-        this.app,
-        preview.final_prompt,
-        useTextOnly ? [] : preview.reference_images.map((item) => item.url),
+      const imageUrl = await trackUsage(
+        this.ctx,
+        {
+          target_type: 'scene',
+          target_id: id,
+          capability: 'image',
+          purpose: 'scene_cover',
+          provider: 'ark',
+          model: this.app.config.storyboard.seedreamImageModel,
+          generation_id: generation.id,
+          request_params: {},
+        },
+        async (hooks) =>
+          generateSeedreamImage(
+            this.app,
+            preview.final_prompt,
+            useTextOnly ? [] : preview.reference_images.map((item) => item.url),
+            hooks,
+          ),
       );
       const filename = `${sanitizeFileName(`scene-${id}`)}-${Date.now()}.png`;
       stored = await downloadAndStore(this.app, imageUrl, 'scene-covers', filename, 'image/png');

@@ -1,4 +1,5 @@
 'use strict';
+import { trackUsage } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 
@@ -267,14 +268,41 @@ class SceneService extends Service {
       throw new Error('scene not found');
     }
 
-    return await optimizeStoryboardPrompt(this.config.storyboard, payload.prompt, {
-      title: scene.title,
-      duration: scene.generation_duration,
-    });
+    return await trackUsage(
+      this.ctx,
+      {
+        target_type: 'scene',
+        target_id: id,
+        provider: 'deepseek',
+        model: this.config.storyboard.deepSeekModel,
+        capability: 'llm',
+        purpose: 'prompt_optimization',
+      },
+      async (hooks) =>
+        optimizeStoryboardPrompt(
+          this.config.storyboard,
+          payload.prompt,
+          {
+            title: scene.title,
+            duration: scene.generation_duration,
+          },
+          hooks,
+        ),
+    );
   }
 
   async optimizeDescription(payload: Record<string, unknown>) {
-    return await optimizeSceneDescription(this.config.storyboard, payload);
+    return await trackUsage(
+      this.ctx,
+      {
+        target_type: 'user',
+        provider: 'deepseek',
+        model: this.config.storyboard.deepSeekModel,
+        capability: 'llm',
+        purpose: 'description_optimization',
+      },
+      async (hooks) => optimizeSceneDescription(this.config.storyboard, payload, hooks),
+    );
   }
 
   /**

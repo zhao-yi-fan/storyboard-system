@@ -9,6 +9,7 @@ const {
   normalizeGeneratedAssetReference,
 } = require('../lib/generated_asset');
 const { resolveMediaUrl } = require('../lib/media');
+const { DEFAULT_LOCAL_WORKER } = require('../../config/shared/constants');
 
 class LocalVideoJobService extends Service {
   get pool() {
@@ -31,7 +32,7 @@ class LocalVideoJobService extends Service {
   }
 
   async create(sceneId: number, preview: any) {
-    await this.transaction(async (conn) => {
+    const usageJob = await this.transaction(async (conn) => {
       const [scenes] = await conn.query(
         `SELECT s.*,p.user_id FROM scenes s JOIN projects p ON p.id=s.project_id
         WHERE s.id=? AND s.deleted_at IS NULL AND p.deleted_at IS NULL FOR UPDATE`,
@@ -90,7 +91,7 @@ class LocalVideoJobService extends Service {
         "UPDATE local_video_jobs SET status='superseded' WHERE scene_id=? AND status IN ('queued','generating','uploading')",
         [sceneId],
       );
-      await conn.execute(
+      const [job] = await conn.execute(
         'INSERT INTO local_video_jobs (scene_id,generation_id,owner_id,input_json) VALUES (?,?,?,?)',
         [sceneId, generation.insertId, scene.user_id, JSON.stringify(input)],
       );
@@ -98,8 +99,45 @@ class LocalVideoJobService extends Service {
         "UPDATE scenes SET generation_duration=?,video_status='generating',video_error='' WHERE id=?",
         [preview.duration, sceneId],
       );
+      return {
+        id: job.insertId,
+        generation_id: generation.insertId,
+        owner_id: scene.user_id,
+        scene_id: sceneId,
+      };
     });
+    if (usageJob) await this.observeUsage(usageJob, 'generating', preview.duration);
     return { scene_id: sceneId, scene: await this.ctx.service.scene.findById(sceneId) };
+  }
+
+  async observeUsage(job: any, status: string, duration: number) {
+    const service = this.ctx.service.aiUsage;
+    if (!service) return;
+    try {
+      const taskId = `local-job-${job.id}`;
+      let id = await service.findTask('local', taskId);
+      if (!id) {
+        const scene = await this.ctx.service.scene.findById(job.scene_id);
+        id = await service.start({
+          user_id: Number(job.owner_id),
+          project_id: scene?.project_id,
+          scene_id: Number(job.scene_id),
+          generation_id: Number(job.generation_id),
+          target_type: 'scene',
+          target_id: Number(job.scene_id),
+          capability: 'video',
+          purpose: 'local_video',
+          provider_task_id: taskId,
+          provider: 'local',
+          model: DEFAULT_LOCAL_WORKER.MODEL,
+          request_params: { duration },
+        });
+        await service.attachTaskId(id, taskId);
+      }
+      await service.finish(id, status, { quantity: duration });
+    } catch (error) {
+      this.app.logger.error('[ai-usage] local observation failed: %s', (error as Error).message);
+    }
   }
 
   async latest(sceneId: number) {
@@ -327,6 +365,7 @@ class LocalVideoJobService extends Service {
       );
       return { status: 'succeeded' };
     });
+    await this.observeUsage(candidate, result.status, duration);
     // Poster failure must not undo a playable video. Conditional write avoids stale posters.
     const generation = await this.ctx.service.sceneMediaGeneration.findById(
       candidate.generation_id,
@@ -342,7 +381,7 @@ class LocalVideoJobService extends Service {
   }
 
   async fail(id: number, token: string, message: string) {
-    return this.transaction(async (conn) => {
+    const result = await this.transaction(async (conn) => {
       const row = await this.locked(conn, id, token);
       if (row.status === 'succeeded') return { status: 'succeeded' };
       const error = String(message || 'Local generation failed').slice(0, 2000);
@@ -365,10 +404,17 @@ class LocalVideoJobService extends Service {
       );
       return { status: 'failed' };
     });
+    if (this.ctx.service.aiUsage) {
+      await this.ctx.service.aiUsage.isolate(async () => {
+        const [rows] = await this.pool.query('SELECT * FROM local_video_jobs WHERE id=?', [id]);
+        if (rows[0]) await this.observeUsage(rows[0], result.status, 0);
+      });
+    }
+    return result;
   }
 
   async retry(sceneId: number) {
-    const input = await this.transaction(async (conn) => {
+    const retry = await this.transaction(async (conn) => {
       const [scenes] = await conn.query(
         'SELECT id FROM scenes WHERE id=? AND deleted_at IS NULL FOR UPDATE',
         [sceneId],
@@ -395,8 +441,10 @@ class LocalVideoJobService extends Service {
         "UPDATE scenes SET video_status='failed',video_error='用户重新提交任务' WHERE id=?",
         [sceneId],
       );
-      return parseMediaGenerationMeta(row.input_json);
+      return { input: parseMediaGenerationMeta(row.input_json), superseded: row };
     });
+    const input = retry.input;
+    await this.observeUsage(retry.superseded, 'failed', 0);
     return this.ctx.service.sceneVideo.generateVideo(
       sceneId,
       'minimax-h3-local',

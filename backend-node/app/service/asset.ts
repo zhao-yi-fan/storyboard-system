@@ -1,4 +1,5 @@
 'use strict';
+import { trackUsage } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 const path = require('node:path');
@@ -423,7 +424,19 @@ class AssetService extends Service {
     try {
       const prompt = this.buildCoverPrompt(asset);
       const { generateSeedreamImage } = require('../lib/ai_clients');
-      const imageUrl = await generateSeedreamImage(this.app, prompt, []);
+      const imageUrl = await trackUsage(
+        this.ctx,
+        {
+          target_type: 'asset',
+          target_id: id,
+          capability: 'image',
+          purpose: 'asset',
+          provider: 'ark',
+          model: this.app.config.storyboard.seedreamImageModel,
+          request_params: {},
+        },
+        async (hooks) => generateSeedreamImage(this.app, prompt, [], hooks),
+      );
       const filename = `${sanitizeFileName(`asset-cover-${id}`)}-${Date.now()}.png`;
       const stored = await downloadAndStore(this.app, imageUrl, 'assets', filename, 'image/png');
       const previewFilename = `${path.basename(filename, path.extname(filename))}.thumb.webp`;

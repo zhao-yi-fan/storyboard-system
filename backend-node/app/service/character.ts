@@ -1,12 +1,10 @@
 'use strict';
+import { trackUsage } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {
-  normalizeGeneratedAssetReference,
-  resolveUrl,
-} = require('../lib/generated_asset');
+const { normalizeGeneratedAssetReference, resolveUrl } = require('../lib/generated_asset');
 const {
   downloadAndStore,
   materializeSourceToLocalFile,
@@ -410,9 +408,23 @@ class CharacterService extends Service {
     }
     try {
       const prompt = this.resolveDesignPrompt(character, promptOverride);
-      const imageUrl = await generateSeedreamImage(this.app, prompt, [avatarUrl], {
-        size: SEEDREAM_DESIGN_SHEET_SIZE,
-      });
+      const imageUrl = await trackUsage(
+        this.ctx,
+        {
+          target_type: 'character',
+          target_id: id,
+          capability: 'image',
+          purpose: 'character_design_sheet',
+          provider: 'ark',
+          model: this.app.config.storyboard.seedreamImageModel,
+          request_params: {},
+        },
+        async (hooks) =>
+          generateSeedreamImage(this.app, prompt, [avatarUrl], {
+            ...hooks,
+            size: SEEDREAM_DESIGN_SHEET_SIZE,
+          }),
+      );
       const filename = `${sanitizeFileName(`character-design-sheet-${id}`)}-${Date.now()}.png`;
       const stored = await downloadAndStore(
         this.app,
@@ -441,7 +453,20 @@ class CharacterService extends Service {
     voicePrompt: string,
     previewText: string,
   ) {
-    return await generateCharacterVoiceReference(this.app, character, voicePrompt, previewText);
+    return await trackUsage(
+      this.ctx,
+      {
+        target_type: 'character',
+        target_id: Number(character.id),
+        capability: 'voice',
+        purpose: 'character_voice_reference',
+        provider: 'dashscope',
+        model: this.app.config.storyboard.dashScopeVoiceDesignModel,
+        request_params: {},
+      },
+      async (hooks) =>
+        generateCharacterVoiceReference(this.app, character, voicePrompt, previewText, hooks),
+    );
   }
 
   async normalizeGeneratedVoiceReferenceAudio(

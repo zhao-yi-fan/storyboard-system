@@ -1,4 +1,5 @@
 'use strict';
+import type { UsageCallback } from './ai_client_http';
 
 const {
   DEFAULT_PROVIDER_BASE_URL,
@@ -17,6 +18,7 @@ const {
   WANX_MEDIA_TYPE,
 } = require('./ai_client_constants');
 const {
+  notifyProviderUsage,
   findFirstMessage,
   findFirstVideoUrl,
   getJson,
@@ -87,7 +89,7 @@ async function generateSeedreamImage(
   app: LibApp,
   prompt: string,
   imageUrls: string[],
-  options: { size?: string } = {},
+  options: { size?: string; onUsage?: UsageCallback } = {},
 ) {
   const cfg = getConfig(app);
   requireValue(cfg.seedreamImageApiKey, 'Seedream 4.5 未配置：缺少 SEEDREAM_IMAGE_API_KEY');
@@ -125,6 +127,7 @@ async function generateSeedreamImage(
     payload,
     timeoutMs,
   );
+  await notifyProviderUsage('ark', data, options.onUsage);
   const image = data?.data?.data?.[0]?.url || data?.data?.[0]?.url;
   if (!image) {
     throw new Error('Seedream 4.5 生图成功但未返回图片 URL');
@@ -154,6 +157,7 @@ async function generateWanxVideo(
   useFirstFrame = AI_VIDEO_DEFAULT.USE_FIRST_FRAME,
   options: {
     onTaskCreated?: (taskId: string) => void;
+    onUsage?: UsageCallback;
   } = {},
 ) {
   const cfg = getConfig(app);
@@ -230,6 +234,7 @@ async function generateWanxVideo(
     taskId,
     timeoutMs,
     duration || AI_VIDEO_DEFAULT.DURATION_SECONDS,
+    options.onUsage,
   );
 }
 
@@ -243,6 +248,7 @@ async function pollWanxTaskResult(
   taskId: string,
   timeoutMs: number,
   fallbackDuration: number,
+  onUsage?: UsageCallback,
 ) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -250,6 +256,7 @@ async function pollWanxTaskResult(
     const taskData = await getJson(`${baseUrl}/tasks/${taskId}`, apiKey, timeoutMs);
     const status = String(taskData?.output?.task_status || '').toUpperCase();
     if (status === AI_TASK_STATUS.WANX_SUCCEEDED) {
+      await notifyProviderUsage('dashscope', taskData, onUsage);
       const videoUrl = taskData?.output?.video_url;
       if (!videoUrl) {
         throw new Error('视频任务成功但未返回 video_url');
@@ -278,7 +285,11 @@ async function pollWanxTaskResult(
  * @param {string} taskId 云端任务 ID，例如 `"abc-123"`。
  * @returns {Promise<{ taskId: string; videoUrl: string; duration: number }>} 终态结果。
  */
-async function pollWanxVideoTask(app: LibApp, taskId: string) {
+async function pollWanxVideoTask(
+  app: LibApp,
+  taskId: string,
+  options: { onUsage?: UsageCallback } = {},
+) {
   const cfg = getConfig(app);
   requireValue(cfg.dashScopeApiKey, '镜头视频生成未配置：缺少 DASHSCOPE_API_KEY');
   const dashScopeApiKey = String(cfg.dashScopeApiKey || '');
@@ -294,6 +305,7 @@ async function pollWanxVideoTask(app: LibApp, taskId: string) {
     taskId,
     timeoutMs,
     AI_VIDEO_DEFAULT.DURATION_SECONDS,
+    options.onUsage,
   );
 }
 
@@ -392,6 +404,7 @@ async function generateSeedanceVideo(
   generateAudio = AI_VIDEO_DEFAULT.GENERATE_AUDIO,
   options: {
     onTaskCreated?: (taskId: string) => void;
+    onUsage?: UsageCallback;
     pollIntervalMs?: number;
   } = {},
 ) {
@@ -452,6 +465,7 @@ async function generateSeedanceVideo(
     pollIntervalMs,
     duration || AI_VIDEO_DEFAULT.DURATION_SECONDS,
     app,
+    options.onUsage,
   );
 }
 
@@ -467,13 +481,18 @@ async function pollSeedanceTaskResult(
   pollIntervalMs: number,
   fallbackDuration: number,
   app?: LibApp,
+  onUsage?: UsageCallback,
 ) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await wait(pollIntervalMs);
     let taskData;
     try {
-      taskData = await getJson(`${baseUrl}/contents/generations/tasks/${taskId}`, apiKey, timeoutMs);
+      taskData = await getJson(
+        `${baseUrl}/contents/generations/tasks/${taskId}`,
+        apiKey,
+        timeoutMs,
+      );
     } catch (error) {
       if (
         Number((error as { status?: unknown }).status) >= 400 &&
@@ -487,6 +506,7 @@ async function pollSeedanceTaskResult(
     }
     const status = String(taskData?.status || '').toLowerCase();
     if (AI_TASK_STATUS.SUCCEEDED_ALIASES.includes(status)) {
+      await notifyProviderUsage('ark', taskData, onUsage);
       const videoUrl = findFirstVideoUrl(taskData);
       if (!videoUrl) {
         throw new Error('Seedance 视频任务成功但未返回视频地址');
@@ -513,7 +533,11 @@ async function pollSeedanceTaskResult(
  * @param {string} taskId 云端任务 ID，例如 `"abc-123"`。
  * @returns {Promise<{ taskId: string; videoUrl: string; duration: number }>} 终态结果。
  */
-async function pollSeedanceVideoTask(app: LibApp, taskId: string) {
+async function pollSeedanceVideoTask(
+  app: LibApp,
+  taskId: string,
+  options: { onUsage?: UsageCallback } = {},
+) {
   const cfg = getConfig(app);
   requireValue(cfg.seedanceApiKey, '镜头视频生成未配置：缺少 SEEDANCE_API_KEY');
   const seedanceApiKey = String(cfg.seedanceApiKey || '');
@@ -531,6 +555,7 @@ async function pollSeedanceVideoTask(app: LibApp, taskId: string) {
     AI_POLL_INTERVAL_MS.SEEDANCE_VIDEO,
     AI_VIDEO_DEFAULT.DURATION_SECONDS,
     app,
+    options.onUsage,
   );
 }
 
@@ -585,6 +610,7 @@ async function generateCharacterVoiceReference(
   character: Pick<CharacterEntity, 'description' | 'id' | 'name'>,
   customPrompt: string,
   customText: string,
+  options: { onUsage?: UsageCallback } = {},
 ) {
   const cfg = getConfig(app);
   requireValue(cfg.dashScopeApiKey, '角色主语音参考生成未配置：缺少 DASHSCOPE_API_KEY');
@@ -616,6 +642,7 @@ async function generateCharacterVoiceReference(
     timeoutMs,
   );
 
+  await notifyProviderUsage('dashscope', data, options.onUsage);
   const voiceName = data?.output?.voice;
   const audioB64 = data?.output?.preview_audio?.data;
   if (!voiceName || !audioB64) {

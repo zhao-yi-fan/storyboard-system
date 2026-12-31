@@ -26,6 +26,9 @@ module.exports = (app: {
   router.post('/api/scenes/:id/retry-local-video', controller.scene.retryLocalVideo);
   router.get('/api/health', controller.health.index);
   router.get('/api/health/deep', controller.health.deep);
+  router.get('/api/projects/:id/cost-summary', controller.cost.project);
+  router.get('/api/scenes/:id/cost', controller.cost.scene);
+  router.get('/api/cost/models', controller.cost.models);
   router.post('/api/auth/login', controller.auth.login);
   router.post('/api/auth/logout', controller.auth.logout);
   router.get('/api/auth/me', controller.auth.me);

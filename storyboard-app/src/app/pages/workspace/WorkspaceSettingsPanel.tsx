@@ -7,6 +7,7 @@ import type {
   StoryboardMediaGeneration,
   VideoResolution,
 } from "../../api";
+import { VideoCostEstimate } from "../../components/cost/VideoCostEstimate";
 import { Button } from "../../components/ui/button";
 import {
   DropdownMenu,
@@ -252,6 +253,19 @@ export function WorkspaceSettingsPanel({
               />
             </div>
             <div className={styles.generateActions}>
+              {selectedScene && (
+                <VideoCostEstimate
+                  sceneId={selectedScene.id}
+                  options={{
+                    model: selectedVideoModel,
+                    duration: activeVideoDuration,
+                    resolution: activeVideoResolution,
+                    use_first_frame: useFirstFrameForVideo,
+                    aspect_ratio: FIXED_VIDEO_ASPECT_RATIO,
+                    generate_audio: activeVideoAudio,
+                  }}
+                />
+              )}
               <Button
                 className={styles.generateVideoButton}
                 onClick={() => void handleGenerateVideo()}

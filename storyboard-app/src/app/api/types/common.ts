@@ -20,6 +20,9 @@ export type AuthUser = {
 };
 
 export type AIGenerationPreview = {
+  estimated_cost?: number | null;
+  currency?: string;
+  price_version?: string;
   action: string;
   model: string;
   fields: Record<string, string>;

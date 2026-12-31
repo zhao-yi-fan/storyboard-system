@@ -1,4 +1,5 @@
 'use strict';
+import { notifyProviderUsage, type UsageCallback } from './ai_client_http';
 
 const { LLM_JSON_PROTOCOL } = require('./llm_json_protocol');
 
@@ -149,6 +150,7 @@ function ensureConfigured(config: DeepSeekConfig, errorLabel = 'DeepSeek 解析'
 }
 
 type DeepSeekTextRequest = {
+  onUsage?: UsageCallback;
   systemPrompt: string;
   userPrompt: string;
   temperature?: number;
@@ -186,6 +188,7 @@ export async function requestDeepSeekText(
     throw new Error(`${errorLabel}失败: ${body?.error?.message || `HTTP ${resp.status}`}`);
   }
 
+  await notifyProviderUsage('deepseek', body, request.onUsage);
   const content = String(body?.choices?.[0]?.message?.content || '').trim();
   if (!content) {
     throw new Error(`${errorLabel}失败：返回内容为空`);
@@ -193,7 +196,11 @@ export async function requestDeepSeekText(
   return content;
 }
 
-export async function parseScriptWithDeepSeek(config: DeepSeekConfig, scriptText: string) {
+export async function parseScriptWithDeepSeek(
+  config: DeepSeekConfig,
+  scriptText: string,
+  options: { onUsage?: UsageCallback } = {},
+) {
   const cleaned = String(scriptText || '').trim();
   if (!cleaned) {
     throw new Error('script text is empty');
@@ -207,6 +214,7 @@ export async function parseScriptWithDeepSeek(config: DeepSeekConfig, scriptText
     userPrompt: buildUserPrompt(cleaned),
     temperature: 0.2,
     errorLabel: 'DeepSeek 解析',
+    onUsage: options.onUsage,
   });
 
   const normalized = extractJSONObject(

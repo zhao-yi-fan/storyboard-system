@@ -1,4 +1,5 @@
 'use strict';
+import { trackUsage, type UsageHooks } from '../lib/ai_usage_tracking';
 
 const Service = require('egg').Service;
 const { buildShotDirectionGraph } = require('../lib/shot_direction_graph');
@@ -178,21 +179,36 @@ class ShotDirectionService extends Service {
     }
 
     await this.replaceWithAnalyzingRows(scene, storyboards);
-    const graph = buildShotDirectionGraph({
-      config: this.app.config.storyboard || {},
-      persistResults: async (analyses: ShotDirectionAnalysis[]) => {
-        await this.persistSucceeded(scene.id, analyses);
-      },
-    });
+    const run = async (hooks: UsageHooks) => {
+      const graph = buildShotDirectionGraph({
+        onUsage: hooks.onUsage,
+        config: this.app.config.storyboard || {},
+        persistResults: async (analyses: ShotDirectionAnalysis[]) => {
+          await this.persistSucceeded(scene.id, analyses);
+        },
+      });
 
-    try {
-      await graph.invoke({
+      return await graph.invoke({
         scene,
         storyboards,
         analyses: [],
         raw_output: '',
         error_message: '',
       });
+    };
+    try {
+      await trackUsage(
+        this.ctx,
+        {
+          target_type: 'scene',
+          target_id: sceneId,
+          provider: 'deepseek',
+          model: this.app.config.storyboard.deepSeekModel,
+          capability: 'llm',
+          purpose: 'shot_direction',
+        },
+        run,
+      );
       return await this.listBySceneId(scene.id);
     } catch (error) {
       await this.markSceneFailed(scene.id, (error as Error).message);

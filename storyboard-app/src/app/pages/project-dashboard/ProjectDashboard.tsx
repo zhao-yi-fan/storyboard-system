@@ -17,6 +17,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { type Project, projectApi } from "../../api";
+import { CostSummaryPanel } from "../../components/cost/CostSummaryPanel";
 import { SignedImage } from "../../components/media/SignedMedia";
 import {
   AlertDialog,
@@ -95,6 +96,7 @@ function ProjectCard({
   onRename,
   onDelete,
 }: ProjectCardProps) {
+  const [costOpen, setCostOpen] = useState(false);
   const stats = deriveStats(project);
   const [posterFailed, setPosterFailed] = useState(false);
   const metrics = [
@@ -110,6 +112,14 @@ function ProjectCard({
 
   return (
     <article className={styles.projectCard}>
+      <Dialog open={costOpen} onOpenChange={setCostOpen}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{project.name} · 成本统计</DialogTitle>
+          </DialogHeader>
+          {costOpen && <CostSummaryPanel projectId={project.id} />}
+        </DialogContent>
+      </Dialog>
       <button
         type="button"
         className={`${styles.projectCover} ${gradients[index % gradients.length]}`}
@@ -146,6 +156,7 @@ function ProjectCard({
               <MoreHorizontal className={styles.icon} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className={styles.menuContent}>
+              <DropdownMenuItem onClick={() => setCostOpen(true)}>成本统计</DropdownMenuItem>
               <DropdownMenuItem
                 disabled={pinningProjectId === project.id}
                 onClick={() => onTogglePin(project)}
