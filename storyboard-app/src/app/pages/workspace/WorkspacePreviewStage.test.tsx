@@ -126,8 +126,28 @@ describe("local video generation UI", () => {
         videoGenerations={[{ ...generation, is_pinned: true }]}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "取消钉住历史版本" }).getAttribute("title"),
-    ).toMatch(/不会被自动清理/);
+    expect(screen.getByRole("button", { name: "取消钉住历史版本" }).getAttribute("title")).toMatch(
+      /不会被自动清理/,
+    );
   });
+});
+
+it("attributes quota exhaustion to the failed generation", () => {
+  const error = "Free quota exhausted. To continue accessing the model on a paid basis";
+  render(
+    <WorkspacePreviewStage
+      {...base}
+      selectedShot={{ id: 1, video_status: "failed", video_error: error } as Storyboard}
+      videoGenerations={[
+        {
+          id: 167,
+          model: "wan2.7-i2v",
+          status: "failed",
+          error_message: error,
+        } as StoryboardMediaGeneration,
+      ]}
+    />,
+  );
+  expect(screen.getByText("上次视频生成失败 · 万相 2.7")).toBeInTheDocument();
+  expect(screen.getByText(/该模型免费额度已用完/)).toBeInTheDocument();
 });

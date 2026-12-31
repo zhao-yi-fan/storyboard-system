@@ -3,11 +3,12 @@ import { Camera, Film, Loader2, Pin, PinOff, Play, Scissors, X } from "lucide-re
 import type { Storyboard, StoryboardMediaGeneration } from "../../api";
 import { SceneCostLabel } from "../../components/cost/SceneCostLabel";
 import { SignedImage, SignedVideo } from "../../components/media/SignedMedia";
-import { GENERATION_STATUS } from "../../constants/domain";
+import { GENERATION_STATUS, VIDEO_MODEL } from "../../constants/domain";
 import {
   getGenerationPreviewSrc,
   getStoryboardPreviewSrc,
   getStoryboardVideoPreviewSrc,
+  VIDEO_MODEL_OPTIONS,
 } from "./Workspace.helpers";
 import styles from "./Workspace.module.scss";
 
@@ -40,6 +41,22 @@ export function WorkspacePreviewStage({
   handleTogglePinGeneration,
   handleRequestDeleteGeneration,
 }: WorkspacePreviewStageProps) {
+  const failure =
+    selectedShot?.video_status === GENERATION_STATUS.FAILED ? selectedShot.video_error : undefined;
+  const lastAttempt = videoGenerations.reduce<StoryboardMediaGeneration | undefined>(
+    (latest, item) => (!latest || item.id > latest.id ? item : latest),
+    undefined,
+  );
+  const failedModel =
+    failure &&
+    lastAttempt?.status === GENERATION_STATUS.FAILED &&
+    lastAttempt.error_message === failure
+      ? lastAttempt.model
+      : undefined;
+  const modelName =
+    failedModel === VIDEO_MODEL.WAN_2_7_I2V
+      ? "万相 2.7"
+      : (VIDEO_MODEL_OPTIONS.find((item) => item.value === failedModel)?.label ?? failedModel);
   return (
     <main
       className={
@@ -111,10 +128,16 @@ export function WorkspacePreviewStage({
                 重新提交本地任务
               </button>
             ) : null}
-            {selectedShot.video_status === GENERATION_STATUS.FAILED && selectedShot.video_error ? (
+            {failure ? (
               <div className={styles.videoError}>
-                <div className={styles.videoErrorTitle}>视频生成失败</div>
-                <div className={styles.videoErrorMessage}>{selectedShot.video_error}</div>
+                <div className={styles.videoErrorTitle}>
+                  上次视频生成失败{modelName && ` · ${modelName}`}
+                </div>
+                <div className={styles.videoErrorMessage}>
+                  {/free quota exhausted/i.test(failure)
+                    ? "该模型免费额度已用完，请等待额度恢复或选择有免费额度的模型。"
+                    : failure}
+                </div>
               </div>
             ) : null}
 

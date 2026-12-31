@@ -1,8 +1,10 @@
+import { Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { formatCost } from "../../api/cost";
 import { getSceneVideoGenerationPreview } from "../../api/scene";
 import type { StoryboardVideoGenerationOptions } from "../../api/types";
+import styles from "./VideoCostEstimate.module.scss";
 
 export function VideoCostEstimate({
   sceneId,
@@ -36,16 +38,25 @@ export function VideoCostEstimate({
       window.clearTimeout(timer);
     };
   }, [key]);
-  if (result?.key !== key) return <p role="status">正在预估花费…</p>;
+  const current = result?.key === key ? result : null;
+  const label = !current
+    ? "预估中…"
+    : current.error
+      ? "预估不可用"
+      : typeof current.amount === "number"
+        ? `预计 ${formatCost(current.amount)}`
+        : current.status === "usage_pending"
+          ? "按量估算"
+          : "单价待配置";
+  const hint =
+    current?.status === "usage_pending"
+      ? "生成后按模型返回的实际用量估算费用，不代表账户剩余额度。"
+      : undefined;
   return (
-    <p role="status">
-      {result.error
-        ? "花费预估暂不可用"
-        : result.amount === null || result.amount === undefined
-          ? result.status === "usage_pending"
-            ? "用量返回后计费"
-            : "单价待配置"
-          : `预计 ${formatCost(result.amount)}`}
-    </p>
+    <span role="status" className={styles.estimate} title={hint}>
+      <Coins size={13} strokeWidth={1.7} aria-hidden="true" />
+      {label}
+      {hint && <span className="sr-only">{hint}</span>}
+    </span>
   );
 }
