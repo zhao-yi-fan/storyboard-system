@@ -7,6 +7,7 @@ export function SceneCostLabel({ sceneId, revision }: { sceneId: number; revisio
     null,
   );
   useEffect(() => {
+    if (!Number.isSafeInteger(sceneId) || sceneId <= 0) return;
     let active = true;
     let loading = false;
     const load = async () => {
@@ -35,7 +36,8 @@ export function SceneCostLabel({ sceneId, revision }: { sceneId: number; revisio
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [sceneId, revision]);
-  if (result?.id !== sceneId) return <span>正在加载花费…</span>;
+  if (!Number.isSafeInteger(sceneId) || sceneId <= 0) return null;
+  if (!result || result.id !== sceneId) return <span>正在加载花费…</span>;
   if (result.error) return <span role="status">{result.error}，稍后自动重试</span>;
   return (
     <span>
